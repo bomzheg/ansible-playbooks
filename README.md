@@ -19,6 +19,8 @@ ansible-playbook -i inventory.yaml monitoring-playbook.yaml --diff --check
 ```bash
 ansible-playbook -i inventory.yaml prepare-host-playbook.yaml
 ```
+After the host is prepared, an entry `Host <hostname>` (with `HostName`, `User` and `IdentityFile`) is added to
+`~/.ssh/config` on the machine running ansible, so you can connect with `ssh <hostname>`.
 
 ## Run docker
 ```bash
