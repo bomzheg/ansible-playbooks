@@ -1,0 +1,6 @@
+# {{ ansible_managed }}
+create ru_networks_tmp hash:net family inet maxelem 65536 -exist
+flush ru_networks_tmp
+{% for net in lookup('file', 'resources/ru_networks.txt').splitlines() | map('trim') | select %}
+add ru_networks_tmp {{ net }}
+{% endfor %}
