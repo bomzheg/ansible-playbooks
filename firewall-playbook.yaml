@@ -8,20 +8,33 @@
         state: present
         update_cache: true
 
-    - name: Create RU networks ipset
-      ansible.builtin.command:
-        cmd: ipset create ru_networks hash:net
-      register: ipset_result
-      failed_when:
-        - ipset_result.rc != 0
-        - "'already exists' not in ipset_result.stderr"
-      changed_when: ipset_result.rc == 0
+    - name: Render RU networks ipset restore file
+      ansible.builtin.template:
+        src: templates/ru_networks.ipset.j2
+        dest: /etc/ru_networks.ipset
+        owner: root
+        group: root
+        mode: "0644"
+      register: ru_networks_file
 
-    - name: Add RU networks to ipset
+    - name: Check RU networks ipset exists
       ansible.builtin.command:
-        cmd: "ipset add ru_networks {{ item }}"
-      loop: "{{ lookup('file', 'resources/ru_networks.txt').splitlines() }}"
-      when: item | trim | length > 0
+        cmd: ipset list -name ru_networks
+      register: ru_networks_set
+      failed_when: false
+      changed_when: false
+      check_mode: false
+
+    - name: Load RU networks into ipset in one batch
+      ansible.builtin.shell:
+        cmd: |
+          set -e
+          ipset restore < /etc/ru_networks.ipset
+          ipset create ru_networks hash:net family inet maxelem 65536 -exist
+          ipset swap ru_networks_tmp ru_networks
+          ipset destroy ru_networks_tmp
+      when: ru_networks_file is changed or ru_networks_set.rc != 0
+      changed_when: true
 
     - name: Block forwarded connections to RU
       ansible.builtin.iptables:
