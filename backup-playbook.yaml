@@ -87,6 +87,7 @@
           loop: "{{ databases }}"
           loop_control:
             label: "{{ item }}"
+          changed_when: true
 
         - name: Include Shvatka files
           ansible.builtin.command:
@@ -95,6 +96,7 @@
               - -a
               - "{{ shvatka_files }}"
               - "{{ backup_temp.path }}/files"
+          changed_when: true
 
         - name: Create Grafana backup directories
           ansible.builtin.file:
@@ -120,6 +122,7 @@
                   - -a
                   - "{{ grafana_data_dir }}/."
                   - "{{ backup_temp.path }}/grafana/data/"
+              changed_when: true
 
             - name: Copy Grafana configuration
               ansible.builtin.command:
@@ -128,6 +131,7 @@
                   - -a
                   - "{{ grafana_config_dir }}/."
                   - "{{ backup_temp.path }}/grafana/etc/"
+              changed_when: true
 
           always:
 
@@ -182,6 +186,7 @@
               - "-storageDataPath={{ victoria_metrics_storage }}"
               - "-snapshot.createURL={{ victoria_metrics_snapshot_url }}"
               - "-dst=fs://{{ backup_temp.path }}/victoria-metrics"
+          changed_when: true
 
         - name: Create compressed archive
           ansible.builtin.command:
@@ -197,6 +202,7 @@
               - files
               - grafana
               - victoria-metrics
+          changed_when: true
 
         - name: Download archive to Ansible controller using SCP
           ansible.builtin.command:
@@ -208,6 +214,7 @@
               - "{{ backup_local_dir }}/backup-{{ backup_timestamp }}.tar.gz"
           delegate_to: localhost
           become: false
+          changed_when: true
 
       always:
 
