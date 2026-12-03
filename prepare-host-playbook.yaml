@@ -3,6 +3,7 @@
   become: true
   vars:
     username: bomzheg
+    ssh_key_path: "{{ lookup('env', 'HOME') }}/.ssh/ychebyshev"
   tasks:
     - name: Install ansible requirements
       ansible.builtin.apt:
@@ -31,7 +32,7 @@
       ansible.posix.authorized_key:
         user: "{{ username }}"
         state: present
-        key: "{{ lookup('file', lookup('env', 'HOME') + '/.ssh/ychebyshev.pub') }}"
+        key: "{{ lookup('file', ssh_key_path + '.pub') }}"
     - name: Install all soft
       ansible.builtin.apt:
         pkg:
@@ -50,3 +51,17 @@
         state: present
         regexp: "^{{ ansible_host }} "
         line: "{{ ansible_host }} {{ hostname }}"
+
+    - name: Add host to local ssh config
+      delegate_to: localhost
+      become: false
+      ansible.builtin.blockinfile:
+        path: "{{ lookup('env', 'HOME') }}/.ssh/config"
+        create: true
+        mode: "0600"
+        marker: "# {mark} ANSIBLE MANAGED BLOCK {{ hostname }}"
+        block: |
+          Host {{ hostname }}
+            HostName {{ ansible_host }}
+            User {{ username }}
+            IdentityFile {{ ssh_key_path }}
